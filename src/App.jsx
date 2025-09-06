@@ -1,35 +1,93 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React, { useState } from "react";
+import { motion } from "framer-motion"; 
+import "./index.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+const symbols = ["🍒", "🍋", "🍇", "🍉", "⭐", "💎"];
+
+export default function App() {
+  const [slots, setSlots] = useState(["🍒", "🍒", "🍒"]);
+  const [credits, setCredits] = useState(100);
+  const [spinning, setSpinning] = useState(false);
+  const [plays, setPlays] = useState(0);
+  const [showCoins, setShowCoins] = useState(false);
+
+  const spin = () => {
+    if (credits <= 0 || spinning) return;
+
+    setCredits((c) => c - 10);
+    setSpinning(true);
+    setPlays((prev) => prev + 1);
+
+    // Se for a terceira jogada, garante vitória (3 cerejas)
+    const isThirdPlay = plays + 1 === 3;
+
+    const newSlots = isThirdPlay
+      ? ["🍒", "🍒", "🍒"]  // vitória garantida na 3ª jogada
+      : Array.from({ length: 3 }, () => {
+          const randomIndex = Math.floor(Math.random() * symbols.length);
+          return symbols[randomIndex];
+        });
+
+    setTimeout(() => {
+      setSlots(newSlots);
+      setSpinning(false);
+
+      if (newSlots.every((val) => val === newSlots[0])) {
+        setCredits((c) => c + 50);
+
+        // Explosão de moedas sempre que houver vitória
+        setShowCoins(true);
+        setTimeout(() => setShowCoins(false), 3000);
+      }
+    }, 1000);
+  };
 
   return (
     <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+      {showCoins && (
+        <div className="coin-explosion">
+          {Array.from({ length: 30 }).map((_, i) => (
+            <motion.div
+              key={i}
+              className="coin"
+              initial={{ opacity: 0, x: 0, y: 0, scale: 0.5 }}
+              animate={{
+                opacity: 1,
+                x: (Math.random() - 0.5) * window.innerWidth,
+                y: (Math.random() - 0.5) * window.innerHeight,
+                rotate: Math.random() * 720,
+                scale: [0.5, 1, 0],
+              }}
+              transition={{ duration: 1.5, ease: "easeOut" }}
+            >
+              💰
+            </motion.div>
+          ))}
+        </div>
+      )}
 
-export default App
+      <div className="slot-container">
+        <h1>🎰 Cassino ON </h1>
+
+        <div className="slot-display">
+          {slots.map((slot, i) => (
+            <motion.div
+              key={i}
+              className="slot"
+              animate={{ y: [0, -20, 0] }}
+              transition={{ duration: 0.3 }}
+            >
+              {slot}
+            </motion.div>
+          ))}
+        </div>
+
+        <p className="credits">Créditos: {credits}</p>
+
+        <button onClick={spin} disabled={spinning} className="spin-btn">
+          {spinning ? "Girando..." : "Girar"}
+        </button>
+      </div>
+    </>
+  );
+}
